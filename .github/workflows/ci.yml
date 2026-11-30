@@ -188,7 +188,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: ROS servers (${{ matrix.servers }})
+        # build/ made here, as the runner's user: if the container (root) made it, Gradle on the runner could not
+        # write its reports there and the step below failed every time.
         run: |
+          mkdir -p build/e2e
           docker network create e2e
           docker run -d --name servers --network e2e -e ROS_DOMAIN_ID=77 -v "$PWD":/ws -w /ws ros:${{ matrix.servers }}-ros-base \
             bash tools/e2e/servers.sh
@@ -199,15 +202,22 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
-      - name: Gradle's plugins and settings
-        run: for i in 1 2 3; do ./gradlew --no-daemon -q help && break; echo "Gradle failed ($i), retrying"; sleep 20; done
+      # Everything the tests need downloaded here, into the cache the container borrows: three jobs downloading it all
+      # at once from Maven Central got "429 Too Many Requests". Waits longer after each failure, as a 429 asks.
+      - name: Gradle's plugins and dependencies
+        run: |
+          for i in 1 2 3; do
+            ./gradlew --no-daemon -q :desktopApp:jvmTestClasses && exit 0
+            echo "Gradle failed ($i), retrying"; sleep $((60 * i))
+          done
+          exit 1
       - name: End-to-end tests (app on ${{ matrix.servers }}'s Ubuntu)
         run: |
           docker run --rm --network e2e -e VIZMINI2_E2E=1 -e VIZMINI2_E2E_DOMAIN=77 -v "$PWD":/ws -w /ws \
             -v "$HOME/.gradle":/root/.gradle ros:${{ matrix.servers }}-ros-base bash -c '
             { for i in 1 2 3; do apt-get update -qq && apt-get install -y -qq openjdk-17-jdk-headless openjdk-21-jdk-headless ffmpeg libgl1 libfontconfig1 > /dev/null && break; echo "apt failed ($i), retrying"; [ $i -lt 3 ] || exit 1; sleep 30; done; } &&
             until grep -q "servers ready" build/e2e/servers.log 2>/dev/null; do sleep 2; done &&
-            { for i in 1 2 3; do ./gradlew --no-daemon -q :desktopApp:jvmTestClasses && break; echo "Gradle setup failed ($i), retrying"; sleep 20; done; } &&
+            { for i in 1 2 3; do ./gradlew --no-daemon -q :desktopApp:jvmTestClasses && break; echo "Gradle setup failed ($i), retrying"; sleep $((60 * i)); done; } &&
             ./gradlew --no-daemon :desktopApp:jvmTest'
       - name: Server logs
         if: always()
@@ -235,13 +245,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: ros-${{ matrix.distro }}-vizmini2, as the buildfarm builds it
-        # From scratch, as the buildfarm (Gradle downloads everything): once more if the network fails it.
+        # From scratch, as the buildfarm (Gradle downloads everything): up to three times if the network fails it
+        # (Maven Central's "429 Too Many Requests", the Gradle plugin portal), waiting longer each time.
         run: |
           mkdir -p out
-          for i in 1 2; do
+          for i in 1 2 3; do
             docker run --rm -v "$PWD":/src:ro -v "$PWD/out":/out ros:${{ matrix.distro }}-ros-base \
               bash /src/tools/ros/build-deb.sh && exit 0
             echo "attempt $i failed"
+            [ "$i" -lt 3 ] && sleep $((90 * i))
           done
           exit 1
       - uses: actions/upload-artifact@v7
