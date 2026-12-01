@@ -10,6 +10,10 @@ pluginManagement {
                 includeGroupByRegex("androidx.*")
             }
         }
+        // Google's copy of Maven Central, asked first: Maven Central answers "429 Too Many Requests" to builds from cloud
+        // machines (GitHub's runners, ROS's buildfarm) when many download at once. Maven Central stays as the fallback
+        // for what the copy does not have yet. (pluginManagement cannot call functions of this file: written twice.)
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -21,6 +25,8 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        // Google's copy of Maven Central first (see pluginManagement above).
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
         // jros2-android 1.5.1 rebuilt for 16 KB pages (tools/jros2-16k/build.sh)
         maven { url = uri("${rootDir}/tools/jros2-16k/repo") }
