@@ -49,7 +49,7 @@ kotlin {
             implementation(files("../tools/filament-desktop/filament-desktop.jar"))
             implementation("org.eclipse.zenoh:zenoh-kotlin:1.10.2")
             implementation("org.json:json:20240303")
-            implementation("com.github.luben:zstd-jni:1.5.7-28")
+            implementation("com.github.luben:zstd-jni:1.6.0-1")
             // Windows' current open and save dialogs (WindowsFileDialogs.kt).
             implementation("net.java.dev.jna:jna:5.19.1")
         }
