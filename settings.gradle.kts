@@ -73,15 +73,25 @@ run {
             println("Downloading $path")
             f.parentFile.mkdirs()
             val part = java.io.File(f.path + ".part")
-            try {
-                val conn = java.net.URI(url).toURL().openConnection() as java.net.HttpURLConnection
-                conn.connectTimeout = 30_000
-                conn.readTimeout = 60_000
-                conn.instanceFollowRedirects = true
-                conn.inputStream.use { input -> part.outputStream().use { input.copyTo(it) } }
-            } catch (e: java.io.IOException) {
-                part.delete()
-                throw GradleException("Could not download $path from $url (offline?): $e", e)
+            // Up to four tries, waiting 5, 15 and 30 s: GitHub's file storage now and then answers with an error
+            // (an HTTP 5xx, or once a 618) that is gone a moment later. As tools/prebuilt/fetch.sh's curl --retry.
+            val waits = listOf(5L, 15L, 30L)
+            for (attempt in 0..waits.size) {
+                try {
+                    val conn = java.net.URI(url).toURL().openConnection() as java.net.HttpURLConnection
+                    conn.connectTimeout = 30_000
+                    conn.readTimeout = 60_000
+                    conn.instanceFollowRedirects = true
+                    conn.inputStream.use { input -> part.outputStream().use { input.copyTo(it) } }
+                    break
+                } catch (e: java.io.IOException) {
+                    part.delete()
+                    if (attempt == waits.size) {
+                        throw GradleException("Could not download $path from $url (offline?): $e", e)
+                    }
+                    println("w: downloading $path failed ($e): trying again in ${waits[attempt]} s")
+                    Thread.sleep(waits[attempt] * 1000)
+                }
             }
             val have = sha256(part)
             if (have != want) {
