@@ -213,16 +213,30 @@ jobs:
           exit 1
       - name: End-to-end tests (app on ${{ matrix.servers }}'s Ubuntu)
         run: |
-          docker run --rm --network e2e -e VIZMINI2_E2E=1 -e VIZMINI2_E2E_DOMAIN=77 -v "$PWD":/ws -w /ws \
-            -v "$HOME/.gradle":/root/.gradle ros:${{ matrix.servers }}-ros-base bash -c '
-            { for i in 1 2 3; do apt-get update -qq && apt-get install -y -qq openjdk-17-jdk-headless openjdk-21-jdk-headless ffmpeg libgl1 libfontconfig1 > /dev/null && break; echo "apt failed ($i), retrying"; [ $i -lt 3 ] || exit 1; sleep 30; done; } &&
-            until grep -q "servers ready" build/e2e/servers.log 2>/dev/null; do sleep 2; done &&
-            { for i in 1 2 3; do ./gradlew --no-daemon -q :desktopApp:jvmTestClasses && break; echo "Gradle setup failed ($i), retrying"; sleep $((60 * i)); done; } &&
-            ./gradlew --no-daemon :desktopApp:jvmTest'
+          docker run --rm --network e2e \
+            -e DEBIAN_FRONTEND=noninteractive \
+            -e VIZMINI2_E2E=1 \
+            -e VIZMINI2_E2E_DOMAIN=77 \
+            -v "$PWD":/ws -w /ws \
+            -v "$HOME/.gradle":/root/.gradle \
+            ros:${{ matrix.servers }}-ros-base bash -c '
+              { for i in 1 2 3; do apt-get update -qq && apt-get install -y -qq openjdk-17-jdk-headless openjdk-21-jdk-headless ffmpeg libgl1 libfontconfig1 > /dev/null && break; echo "apt failed ($i), retrying"; [ $i -lt 3 ] || exit 1; sleep 30; done; } &&
+              for i in $(seq 1 300); do
+                grep -q "servers ready" build/e2e/servers.log 2>/dev/null && break
+                if [ "$i" -eq 300 ]; then
+                  echo "Timeout (10m) waiting for servers ready"
+                  cat build/e2e/servers.log 2>/dev/null || echo "build/e2e/servers.log does not exist"
+                  exit 1
+                fi
+                sleep 2
+              done &&
+              { for i in 1 2 3; do ./gradlew --no-daemon -q :desktopApp:jvmTestClasses && break; echo "Gradle setup failed ($i), retrying"; sleep $((60 * i)); done; } &&
+              ./gradlew --no-daemon :desktopApp:jvmTest'
       - name: Server logs
         if: always()
         run: |
           docker logs servers > build-e2e-servers.log 2>&1 || true
+          cat build-e2e-servers.log || true
           # The containers wrote as root: back to the runner's user, so that the Gradle cache can be saved.
           sudo chown -R "$(id -u):$(id -g)" "$HOME/.gradle" build . || true
       - uses: actions/upload-artifact@v7
