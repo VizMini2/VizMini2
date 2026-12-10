@@ -12,7 +12,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 missing=()
-for p in e2e_foxglove_msgs.msg e2e_ffmpeg_image_transport_msgs.msg e2e_slam_toolbox.srv e2e_navmap_ros_interfaces.msg; do
+for p in foxglove_msgs.msg ffmpeg_image_transport_msgs.msg slam_toolbox.srv navmap_ros_interfaces.msg; do
   python3 -c "import $p" 2> /dev/null || missing+=("${p%.*}")
 done
 if [ ${#missing[@]} -eq 0 ]; then echo /dev/null; exit 0; fi
