@@ -2,9 +2,9 @@
 <!-- Copyright (C) 2025-2026 Juan Carlos Manzanares Serrano <jc.manzanares.serrano@gmail.com>
      SPDX-License-Identifier: Apache-2.0 -->
 <package format="3">
-  <name>ffmpeg_image_transport_msgs</name>
+  <name>e2e_navmap_ros_interfaces</name>
   <version>0.0.1</version>
-  <description>Stand-in for ffmpeg_image_transport_msgs for VizMini2's end-to-end tests.</description>
+  <description>Stand-in for EasyNavigation's e2e_navmap_ros_interfaces (definitions unchanged, Apache-2.0) for VizMini2's NavMap demo.</description>
   <maintainer email="jc.manzanares.serrano@gmail.com">Juan Carlos Manzanares Serrano</maintainer>
   <license>Apache-2.0</license>
   <buildtool_depend>ament_cmake</buildtool_depend>

@@ -3,7 +3,7 @@
 # A stand-in for slam_toolbox's services (only the three the Maps tab calls) for the end-to-end tests
 # (tools/e2e/build_msgs.sh), on distros that do not ship slam_toolbox yet.
 cmake_minimum_required(VERSION 3.8)
-project(slam_toolbox)
+project(e2e_slam_toolbox)
 find_package(ament_cmake REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
 find_package(std_msgs REQUIRED)

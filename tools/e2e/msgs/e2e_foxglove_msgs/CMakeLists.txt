@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # A stand-in for foxglove_msgs for the end-to-end tests (tools/e2e/build_msgs.sh), on distros that do not ship it yet.
 cmake_minimum_required(VERSION 3.8)
-project(foxglove_msgs)
+project(e2e_foxglove_msgs)
 find_package(ament_cmake REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
 find_package(builtin_interfaces REQUIRED)

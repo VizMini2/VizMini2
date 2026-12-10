@@ -4,7 +4,7 @@
 # message definitions in msg/ are theirs, unchanged) for tools/navmap_demo.py (tools/e2e/build_msgs.sh), so the demo
 # does not need the whole NavMap stack built, and for tools/navmap_file_pub.py (V1: to read the old .navmap files).
 cmake_minimum_required(VERSION 3.8)
-project(navmap_ros_interfaces)
+project(e2e_navmap_ros_interfaces)
 find_package(ament_cmake REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
 find_package(std_msgs REQUIRED)
