@@ -214,12 +214,12 @@ dependencies {
     // Declares minSdk 30: the native part supports 21+ and the manifest forces it (overrideLibrary).
     implementation("org.eclipse.zenoh:zenoh-kotlin-android:1.10.2")
     // Profile QR codes: generate (ZXing, pure Java) and scan (Google Play Services scanner, no camera permission).
-    implementation("com.google.zxing:core:3.5.4")
+    implementation("com.google.zxing:core:3.6.0")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     // zstd-compressed MCAP bags (the AAR .so files are already 16 KB aligned).
-    implementation("com.github.luben:zstd-jni:1.6.0-1@aar")
+    implementation("com.github.luben:zstd-jni:1.6.0-3@aar")
     // In JVM tests, the version with the desktop natives.
-    testImplementation("com.github.luben:zstd-jni:1.6.0-1")
+    testImplementation("com.github.luben:zstd-jni:1.6.0-3")
     testImplementation(libs.junit)
     // org.json on Android is a stub in JVM tests: we use the real implementation.
     testImplementation("org.json:json:20240303")
